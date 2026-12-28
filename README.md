@@ -2,14 +2,14 @@
 
 A lightweight Python DevSecOps security scanner for detecting leaked secrets, insecure defaults, vulnerable dependencies, and misconfigurations before code is pushed.
 
-> **Status:** Active Development (`v0.5.0`)
+> **Status:** Active Development (`v0.6.0`)
 
-## Current Features (v0.5.0)
+## Current Features (v0.6.0)
+- Regex-based detection engine (`re`) to reduce false positives on normal words
+- Secret pattern detection (OpenAI, AWS, GitHub, Google / Gemini API keys)
+- Flexible insecure configuration checks (`DEBUG = True` / `DEBUG=True`, `verify=False` / `verify = False`)
 - Recursive directory scanning (`os.walk`) with ignored system/dependency folders (`.git`, `.venv`, `node_modules`, `__pycache__`)
 - Single-file or full-directory scanning from the command line
-- Structured rule engine using Python dictionaries (`RULES`)
-- Secret pattern detection (OpenAI, AWS, GitHub, Google / Gemini API keys)
-- Insecure configuration checks (`DEBUG = True`, `verify=False`)
 - Exact `file:line` reporting, scanned file count, and total findings summary
 - Clean error handling for missing paths, permission errors, and binary files
 
@@ -20,7 +20,8 @@ A lightweight Python DevSecOps security scanner for detecting leaked secrets, in
 - [x] Modular file scanning function (`v0.3.0`)
 - [x] Structured rule engine (clean rules list) (`v0.4.0`)
 - [x] Recursive directory scanning (`v0.5.0`)
-- [ ] Regex & entropy-based secret detection
+- [x] Regex-based secret & configuration detection (`v0.6.0`)
+- [ ] Entropy-based unknown secret detection
 - [ ] Dockerfile security checks
 - [ ] Dependency CVE scanning via OSV.dev API
 - [ ] CLI interface (`argparse`) & GitHub Actions CI/CD gate

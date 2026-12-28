@@ -1,39 +1,40 @@
 import os
+import re
 import sys
 
 TOOL_NAME = "SecGate"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 IGNORED_DIRS = [".git", "__pycache__", ".venv", "venv", "node_modules"]
 
 RULES = [
     {
-        "pattern": "sk-",
+        "pattern": r"\bsk-[A-Za-z0-9_-]{12,}",
         "severity": "HIGH",
         "message": "OpenAI API key leak detected!",
     },
     {
-        "pattern": "AKIA",
+        "pattern": r"\bAKIA[A-Z0-9_]{12,}",
         "severity": "HIGH",
         "message": "AWS Access Key leak detected!",
     },
     {
-        "pattern": "ghp_",
+        "pattern": r"\bghp_[A-Za-z0-9_]{12,}",
         "severity": "HIGH",
         "message": "GitHub Token leak detected!",
     },
     {
-        "pattern": "AIza",
+        "pattern": r"\bAIza[A-Za-z0-9_-]{12,}",
         "severity": "HIGH",
         "message": "Google / Gemini API key leak detected!",
     },
     {
-        "pattern": "DEBUG = True",
+        "pattern": r"\bDEBUG\s*=\s*True\b",
         "severity": "MEDIUM",
         "message": "Debug mode is enabled!",
     },
     {
-        "pattern": "verify=False",
+        "pattern": r"\bverify\s*=\s*False\b",
         "severity": "MEDIUM",
         "message": "SSL certificate verification disabled!",
     },
@@ -50,7 +51,7 @@ def scan_file(file_path):
                 line_number = line_number + 1
 
                 for rule in RULES:
-                    if rule["pattern"] in line:
+                    if re.search(rule["pattern"], line):
                         print(f"[{rule['severity']}] {file_path}:{line_number} - {rule['message']}")
                         findings = findings + 1
     except PermissionError:
