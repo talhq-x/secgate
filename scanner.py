@@ -1,11 +1,14 @@
+import math
 import os
 import re
 import sys
 
 TOOL_NAME = "SecGate"
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 
 IGNORED_DIRS = [".git", "__pycache__", ".venv", "venv", "node_modules"]
+ENTROPY_THRESHOLD = 4.5
+TOKEN_PATTERN = r'["\']([A-Za-z0-9+/=_-]{20,})["\']'
 
 RULES = [
     {
@@ -41,6 +44,26 @@ RULES = [
 ]
 
 
+def calculate_entropy(text):
+    if not text:
+        return 0.0
+
+    char_counts = {}
+    for char in text:
+        if char in char_counts:
+            char_counts[char] = char_counts[char] + 1
+        else:
+            char_counts[char] = 1
+
+    entropy = 0.0
+    length = len(text)
+    for count in char_counts.values():
+        probability = count / length
+        entropy = entropy - probability * math.log2(probability)
+
+    return entropy
+
+
 def scan_file(file_path):
     line_number = 0
     findings = 0
@@ -49,11 +72,20 @@ def scan_file(file_path):
         with open(file_path, "r", encoding="utf-8") as file:
             for line in file:
                 line_number = line_number + 1
+                matched_rule = False
 
                 for rule in RULES:
                     if re.search(rule["pattern"], line):
                         print(f"[{rule['severity']}] {file_path}:{line_number} - {rule['message']}")
                         findings = findings + 1
+                        matched_rule = True
+
+                if not matched_rule:
+                    for candidate in re.findall(TOKEN_PATTERN, line):
+                        entropy = calculate_entropy(candidate)
+                        if entropy >= ENTROPY_THRESHOLD:
+                            print(f"[MEDIUM] {file_path}:{line_number} - High-entropy string detected (entropy: {entropy:.2f})!")
+                            findings = findings + 1
     except PermissionError:
         print(f"[WARNING] Permission denied, skipping: {file_path}")
     except UnicodeDecodeError:

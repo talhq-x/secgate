@@ -7,3 +7,4 @@ GITHUB_TOKEN = "ghp_fake_token_12345"
 GEMINI_API_KEY = "AIzaFakeGeminiKey123"
 DEBUG = True
 SSL_CONFIG = "requests.get('https://api.example.com', verify=False)"
+CUSTOM_API_SECRET = "9xK7mP2vQ8zL4wR1nB5cT3yF6hJ0dS8a"
