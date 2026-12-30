@@ -4,7 +4,7 @@ import re
 import sys
 
 TOOL_NAME = "SecGate"
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 
 IGNORED_DIRS = [".git", "__pycache__", ".venv", "venv", "node_modules"]
 ENTROPY_THRESHOLD = 4.5
@@ -64,28 +64,63 @@ def calculate_entropy(text):
     return entropy
 
 
+def scan_dockerfile(file_path, lines):
+    line_number = 0
+    findings = 0
+    has_user_instruction = False
+
+    for line in lines:
+        line_number = line_number + 1
+
+        if re.search(r"^\s*FROM\s+\S+:latest\b", line, re.IGNORECASE):
+            print(f"[MEDIUM] {file_path}:{line_number} - Avoid using ':latest' tag in FROM instruction!")
+            findings = findings + 1
+
+        if re.search(r"(curl|wget)\s+.*\|\s*(sh|bash)\b", line, re.IGNORECASE):
+            print(f"[HIGH] {file_path}:{line_number} - Piping remote script directly into shell (curl/wget | sh)!")
+            findings = findings + 1
+
+        if re.search(r"^\s*USER\s+\S+", line, re.IGNORECASE):
+            has_user_instruction = True
+            if re.search(r"^\s*USER\s+(root|0)\b", line, re.IGNORECASE):
+                print(f"[HIGH] {file_path}:{line_number} - Container explicitly runs as root user!")
+                findings = findings + 1
+
+    if lines and not has_user_instruction:
+        print(f"[MEDIUM] {file_path} - No USER instruction found (container defaults to root)!")
+        findings = findings + 1
+
+    return findings
+
+
 def scan_file(file_path):
     line_number = 0
     findings = 0
 
     try:
         with open(file_path, "r", encoding="utf-8") as file:
-            for line in file:
-                line_number = line_number + 1
-                matched_rule = False
+            lines = file.readlines()
 
-                for rule in RULES:
-                    if re.search(rule["pattern"], line):
-                        print(f"[{rule['severity']}] {file_path}:{line_number} - {rule['message']}")
+        for line in lines:
+            line_number = line_number + 1
+            matched_rule = False
+
+            for rule in RULES:
+                if re.search(rule["pattern"], line):
+                    print(f"[{rule['severity']}] {file_path}:{line_number} - {rule['message']}")
+                    findings = findings + 1
+                    matched_rule = True
+
+            if not matched_rule:
+                for candidate in re.findall(TOKEN_PATTERN, line):
+                    entropy = calculate_entropy(candidate)
+                    if entropy >= ENTROPY_THRESHOLD:
+                        print(f"[MEDIUM] {file_path}:{line_number} - High-entropy string detected (entropy: {entropy:.2f})!")
                         findings = findings + 1
-                        matched_rule = True
 
-                if not matched_rule:
-                    for candidate in re.findall(TOKEN_PATTERN, line):
-                        entropy = calculate_entropy(candidate)
-                        if entropy >= ENTROPY_THRESHOLD:
-                            print(f"[MEDIUM] {file_path}:{line_number} - High-entropy string detected (entropy: {entropy:.2f})!")
-                            findings = findings + 1
+        file_name = os.path.basename(file_path)
+        if file_name == "Dockerfile" or file_name.startswith("Dockerfile.") or file_name.endswith(".dockerfile"):
+            findings = findings + scan_dockerfile(file_path, lines)
     except PermissionError:
         print(f"[WARNING] Permission denied, skipping: {file_path}")
     except UnicodeDecodeError:
