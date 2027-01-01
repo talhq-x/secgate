@@ -1,34 +1,33 @@
 # SecGate
 
-A lightweight Python DevSecOps security scanner for detecting leaked secrets, insecure defaults, vulnerable dependencies, and misconfigurations before code is pushed.
+A lightweight, zero-dependency Python CLI security scanner for detecting hardcoded secrets, high-entropy strings, insecure code defaults, and Dockerfile misconfigurations.
 
-> **Status:** Active Development (`v0.8.0`)
+> **Version:** `v1.0.0` (Stable Release)
 
-## Current Features (v0.8.0)
-- Regex-based detection engine (`re`) to reduce false positives on normal words
-- Shannon entropy analysis (`math`) to catch unknown high-entropy secrets without known prefixes
-- Secret pattern detection (OpenAI, AWS, GitHub, Google / Gemini API keys)
-- Flexible insecure configuration checks (`DEBUG = True` / `DEBUG=True`, `verify=False` / `verify = False`)
-- Dockerfile security checks (`:latest` base image tag, `USER root` / missing `USER`, `curl/wget | sh`)
-- Recursive directory scanning (`os.walk`) with ignored system/dependency folders (`.git`, `.venv`, `node_modules`, `__pycache__`)
-- Single-file or full-directory scanning from the command line
-- Exact `file:line` reporting, scanned file count, and total findings summary
-- Clean error handling for missing paths, permission errors, and binary files
+## Features
+- **Regex Secret Detection (`re`):** Detects OpenAI (`sk-`), AWS (`AKIA`), GitHub (`ghp_`), and Google/Gemini (`AIza`) API keys with low false positives.
+- **Shannon Entropy Analysis (`math`):** Flags unknown high-entropy strings (`>= 4.5`) that look like custom secrets.
+- **Insecure Code Checks:** Detects `DEBUG = True` and disabled SSL verification (`verify=False`).
+- **Dockerfile Security Checks:** Flags `:latest` base image tags, `USER root` / missing `USER` instructions, and `curl/wget | sh` patterns.
+- **Recursive Directory Scanning (`os.walk`):** Scans single files or entire project directories while ignoring `.git`, `.venv`, `node_modules`, and `__pycache__`.
+- **Clean Error Handling:** Safely handles missing paths, permission errors, and binary files.
 
-## Roadmap
-- [x] Single-file secret & debug check (`v0.1.0`)
-- [x] Line numbers, findings counter & CLI file argument (`v0.2.0`)
-- [x] Error handling for missing or unreadable files (`v0.2.1`)
-- [x] Modular file scanning function (`v0.3.0`)
-- [x] Structured rule engine (clean rules list) (`v0.4.0`)
-- [x] Recursive directory scanning (`v0.5.0`)
-- [x] Regex-based secret & configuration detection (`v0.6.0`)
-- [x] Entropy-based unknown secret detection (`v0.7.0`)
-- [x] Dockerfile security checks (`v0.8.0`)
-- [ ] Dependency CVE scanning via OSV.dev API
-- [ ] CLI interface (`argparse`) & GitHub Actions CI/CD gate
+## Project Structure
+```text
+secgate/
+├── scanner.py
+├── samples/
+│   ├── Dockerfile
+│   ├── safe_app.py
+│   ├── vulnerable_app.py
+│   └── config/
+│       └── app_settings.py
+├── .gitignore
+├── LICENSE
+└── README.md
+```
 
-## Quick Start
+## Usage
 Scan a single file:
 ```bash
 python scanner.py samples/vulnerable_app.py
@@ -43,3 +42,17 @@ Scan an entire directory (including subfolders):
 ```bash
 python scanner.py samples
 ```
+
+## Example Output
+```text
+[SecGate v1.0.0] Scanning samples...
+[MEDIUM] samples/Dockerfile:1 - Avoid using ':latest' tag in FROM instruction!
+[HIGH] samples/Dockerfile:4 - Piping remote script directly into shell (curl/wget | sh)!
+[HIGH] samples/Dockerfile:5 - Container explicitly runs as root user!
+[HIGH] samples/vulnerable_app.py:4 - OpenAI API key leak detected!
+...
+Scan complete. Files scanned: 4 | Total findings: 11
+```
+
+## License
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
