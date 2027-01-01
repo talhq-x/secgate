@@ -4,7 +4,7 @@ import re
 import sys
 
 TOOL_NAME = "SecGate"
-VERSION = "0.8.0"
+VERSION = "1.0.0"
 
 IGNORED_DIRS = [".git", "__pycache__", ".venv", "venv", "node_modules"]
 ENTROPY_THRESHOLD = 4.5
